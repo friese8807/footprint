@@ -1091,9 +1091,10 @@ function applySetupLink(){
   const m=location.hash.match(/^#setup=([A-Za-z0-9_\-+/=%]+)/); if(!m) return;
   try{
     const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/')))));
+    const old=S.cfg.url+'|'+S.cfg.token;
     if(j.url) S.cfg.url=String(j.url).trim();
     if(j.token) S.cfg.token=String(j.token).trim();
-    LS.set('cfg',S.cfg); toast('✅ 구글 시트 연결 설정을 저장했어요');
+    LS.set('cfg',S.cfg); if(old!==S.cfg.url+'|'+S.cfg.token) toast('✅ 구글 시트 연결 설정을 저장했어요');
   }catch{ toast('설정 링크를 읽지 못했어요'); }
   history.replaceState(null,'',location.pathname+location.search);
 }
@@ -1107,7 +1108,7 @@ async function boot(){
   await Promise.all([loadMeta(), loadDay()]);
   flushQueue();
 }
-const APP_VERSION='2026.11.21-a';
+const APP_VERSION='2026.11.29-a';
 /* iOS 홈 화면 앱에서 웹 화면이 실제 화면보다 짧게 잡히는 경우, 그 차이(--gap)만큼 패널을 아래로 늘림 */
 function fixGap(){
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
