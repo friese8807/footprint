@@ -27,6 +27,33 @@ const LOG_HEADERS = ['id', 'timestamp', 'date', 'time', 'lat', 'lng', 'accuracy'
 const PLACE_HEADERS = ['name', 'emoji', 'lat', 'lng', 'radius'];
 
 /** 독립 실행형 스크립트에서도 동작하도록 시트를 ID로 연다 */
+/* 속도(2026-12, 올포오션과 같은 방법): Utilities.formatDate 는 부를 때마다 구글 서버를 거쳐 느리다(목록 수백 줄이면 수십 초).
+   1990년 이후 한국 시각은 늘 UTC+9 라 계산으로 바로 만들고, 그 전(시트의 '시각만' 칸 = 1899-12-30)이나 처음 보는 형식은 Utilities 로 하고 결과를 기억한다 */
+var kstF0_ = {};
+function kstFmt_(d, f) {
+  var t = (d instanceof Date ? d : new Date(d)).getTime();
+  if (t > 6.3e11) {
+    var z = new Date(t + 324e5), x = z.toISOString(), Y = x.slice(0, 4), M = x.slice(5, 7), D = x.slice(8, 10), h = x.slice(11, 13), m = x.slice(14, 16), s = x.slice(17, 19);
+    switch (f) {
+      case 'yyyy-MM-dd': return Y + '-' + M + '-' + D;
+      case 'yyyyMMdd': return Y + M + D;
+      case 'yyyyMMddHHmm': return Y + M + D + h + m;
+      case 'yyyy-MM-dd HH:mm': return Y + '-' + M + '-' + D + ' ' + h + ':' + m;
+      case 'yyyy-MM-dd HH:mm:ss': return Y + '-' + M + '-' + D + ' ' + h + ':' + m + ':' + s;
+      case "yyyy-MM-dd'T'HH:mm": return Y + '-' + M + '-' + D + 'T' + h + ':' + m;
+      case "yyyy-MM-dd'T'HH:mm:ss": return Y + '-' + M + '-' + D + 'T' + h + ':' + m + ':' + s;
+      case 'MM/dd HH:mm': return M + '/' + D + ' ' + h + ':' + m;
+      case 'MM-dd HH:mm': return M + '-' + D + ' ' + h + ':' + m;
+      case 'HH:mm': return h + ':' + m;
+      case 'HH:mm:ss': return h + ':' + m + ':' + s;
+      case 'H': return String(+h);
+      case 'u': return String(z.getUTCDay() || 7);
+    }
+  }
+  var k = f + '|' + t;
+  return kstF0_[k] || (kstF0_[k] = Utilities.formatDate(new Date(t), 'Asia/Seoul', f));
+}
+
 function ss_() {
   return CONFIG.SHEET_ID ? SpreadsheetApp.openById(CONFIG.SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
 }
@@ -132,8 +159,8 @@ function logPoint_(p) {
     const row = [
       Utilities.getUuid().slice(0, 8),
       ts.toISOString(),
-      Utilities.formatDate(ts, CONFIG.TZ, 'yyyy-MM-dd'),
-      Utilities.formatDate(ts, CONFIG.TZ, 'HH:mm'),
+      kstFmt_(ts, 'yyyy-MM-dd'),
+      kstFmt_(ts, 'HH:mm'),
       round_(lat, 6), round_(lng, 6),
       num_(p.accuracy) ? round_(num_(p.accuracy), 0) : '',
       num_(p.altitude) ? round_(num_(p.altitude), 0) : '',
@@ -174,7 +201,7 @@ function readLog_() {
 function toPoint_(r) {
   return {
     id: String(r[0]), ts: r[1] instanceof Date ? r[1].toISOString() : String(r[1]),
-    date: r[2] instanceof Date ? Utilities.formatDate(r[2], CONFIG.TZ, 'yyyy-MM-dd') : String(r[2]),
+    date: r[2] instanceof Date ? kstFmt_(r[2], 'yyyy-MM-dd') : String(r[2]),
     time: String(r[3]), lat: +r[4], lng: +r[5],
     accuracy: r[6] === '' ? null : +r[6], altitude: r[7] === '' ? null : +r[7],
     battery: r[8] === '' ? null : +r[8], source: String(r[9] || ''),
@@ -268,7 +295,7 @@ function setMemo_(id, memo) {
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
-function today_() { return Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyy-MM-dd'); }
+function today_() { return kstFmt_(new Date(), 'yyyy-MM-dd'); }
 function num_(v) {
   if (v === null || v === undefined || v === '') return NaN;
   return parseFloat(String(v).replace(',', '.'));
@@ -295,7 +322,7 @@ function autoTrip_(ts, hhmm, lat, lng, address) {
   if (!T || hhmm < T.FROM || hhmm > T.TO || !isBusan_(lat, lng, address)) return '';
   const cal = CalendarApp.getCalendarById(T.CAL_ID);
   if (!cal) return 'calendar not found';
-  const ymd = Utilities.formatDate(ts, CONFIG.TZ, 'yyyy-MM-dd').split('-').map(Number);
+  const ymd = kstFmt_(ts, 'yyyy-MM-dd').split('-').map(Number);
   const day = new Date(ymd[0], ymd[1] - 1, ymd[2], 12);
   const dup = cal.getEventsForDay(day).some(function (ev) { const t = ev.getTitle(); return /출장/.test(t) && /부산/.test(t); });
   if (dup) return 'exists';
