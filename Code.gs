@@ -2,7 +2,7 @@
  * 발자취(Footprint) — Google Sheets 백엔드 (Google Apps Script)
  *
  * 설치: 구글 시트 > 확장 프로그램 > Apps Script 에 이 파일 전체를 붙여넣고
- *       1) CONFIG.TOKEN 을 나만의 긴 문자열로 바꾼 뒤
+ *       1) 프로젝트 설정 > 스크립트 속성에 TOKEN(나만의 긴 문자열)을 넣은 뒤
  *       2) 상단에서 setup 함수를 한 번 실행(권한 승인)
  *       3) 배포 > 새 배포 > 웹 앱 (실행: 나 / 액세스: 모든 사용자)
  *
@@ -12,7 +12,8 @@
  */
 
 const CONFIG = {
-  TOKEN: 'fp-d3kBM-J6fNQwyTKBoGzwUUgKeo798Cbg', // 토큰을 바꾸면 앱·단축어·위젯도 같이 바꿔야 함
+  // 토큰은 공개 저장소에 두지 않고 스크립트 속성 TOKEN 에서 읽음 (속성을 넣기 전까지만 예전 값으로 동작)
+  get TOKEN() { return PropertiesService.getScriptProperties().getProperty('TOKEN') || 'fp-d3kBM-J6fNQwyTKBoGzwUUgKeo798Cbg'; },
   SHEET_ID: '1YUt8n2Hu4SRbJRcGRO1FcdNoN_Iwlw67Z_m4KdMvdcM', // 발자취 위치 기록 시트
   TZ: 'Asia/Seoul',
   LOG: 'Log',
