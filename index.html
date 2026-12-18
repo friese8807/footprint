@@ -545,7 +545,11 @@ async function initMap(){
 }
 
 /* 해외: 카카오맵은 국내 지도만 있어서, 그날 기록이 한국 밖이면 오픈스트리트맵(Leaflet)으로 바꿔 보여 줌 */
-const inKorea = p => p.lat>=33 && p.lat<=38.9 && p.lng>=124.5 && p.lng<=131.9;
+// 남한 대략 윤곽(경도,위도 — 제주·울릉도·독도 포함, 쓰시마·후쿠오카·북한 제외). 사각형으로 하면 후쿠오카가 국내로 잡힘
+const KR=[[124.5,38.1],[126.1,37.75],[126.7,37.95],[127.1,38.3],[128.3,38.62],[128.65,38.65],[132,37.9],[132,36.9],[129.6,36],[129.45,35.15],[129.1,34.98],[128.5,34.55],[127.9,34],[127,33],[126,33],[125.9,33.6],[124.9,34.2],[124.5,35]];
+const inKorea = p => { let x=+p.lng, y=+p.lat, c=false;
+  for(let i=0,j=KR.length-1;i<KR.length;j=i++){ const [xi,yi]=KR[i],[xj,yj]=KR[j]; if((yi>y)!==(yj>y) && x < (xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; }
+  return c; };
 let homeM=null, worldM=null;
 function pickMap(pts){
   if(!M || (M.kind!=='kakao' && M!==worldM)) return;          // 카카오를 안 쓰면(기본 Leaflet) 이미 세계 지도
@@ -1149,8 +1153,8 @@ async function boot(){
   await Promise.all([loadMeta(), loadDay()]);
   flushQueue();
 }
-const APP_VERSION='2026.12.18-a';
-const BUILD='1797578358';
+const APP_VERSION='2026.12.18-b';
+const BUILD='1797596441';
 /* 새 버전 자동 열기: version.txt 숫자가 이 화면의 BUILD 와 다르면 ?v=숫자 로 다시 연다(같은 버전으로 두 번 되돌지 않게 기억) */
 (function autoUpdate(){
   const chk=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(v=>{
