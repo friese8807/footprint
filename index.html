@@ -55,6 +55,7 @@ html,body{margin:0;min-height:100%;color:var(--text);overflow:hidden;
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #map,#mapw{position:absolute;inset:0;background:var(--bg)} #mapw[hidden]{display:none}
 .leaflet-container{font:inherit}
+.osm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.6)}
 .leaflet-control-attribution{font-size:9px;background:transparent!important;opacity:.55;margin-bottom:calc(var(--sheet-peek,250px) + var(--safe-b) + 4px)!important}
 .leaflet-control-zoom{display:none}
 body.kakao #map{bottom:calc(var(--sheet-peek,250px) + var(--safe-b) - 2px)} /* 카카오 로고가 가려지지 않도록 지도는 시트 위까지 */
@@ -556,7 +557,7 @@ function pickMap(pts){
   homeM ||= M;
   const abroad = pts.some(p=>!inKorea(p));
   if(abroad && typeof L==='undefined') return;
-  const want = abroad ? (worldM ||= leafletAdapter('mapw', true)) : homeM;
+  const want = abroad ? (worldM ||= leafletAdapter('mapw')) : homeM;
   if(want===M) return;
   ['glow','steps','stops'].forEach(g=>M.clear(g)); M.cursor(null);
   $('#map').hidden=abroad; $('#mapw').hidden=!abroad;
@@ -605,14 +606,13 @@ function kakaoAdapter(){
   };
 }
 
-function leafletAdapter(id='map', osm=false){
+function leafletAdapter(id='map'){
   const map=L.map(id,{ zoomControl:false, zoomSnap:.25 }).setView([37.45,126.98],10);
   let tiles;
   const setTiles=()=>{ if(tiles) map.removeLayer(tiles);
-    tiles = osm && !dark.matches   // 해외: 오픈스트리트맵 기본 지도 (야간에는 같은 오픈스트리트맵 자료의 어두운 지도)
-      ? L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map)
-      : L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark.matches?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`,
-      { subdomains:'abcd', maxZoom:20, attribution:'© OpenStreetMap © CARTO' }).addTo(map); };
+    // 오픈스트리트맵 기본 지도 (CARTO 지도는 이제 키를 요구해 'API KEY REQUIRED'가 뜸). 야간은 같은 지도를 색만 뒤집어 어둡게
+    map.getContainer().classList.toggle('osm-dark', dark.matches);
+    tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map); };
   setTiles(); dark.addEventListener?.('change',setTiles);
   const groups={}, grp=g=>groups[g] ||= L.layerGroup().addTo(map); let cur=null;
   return {
@@ -1153,8 +1153,8 @@ async function boot(){
   await Promise.all([loadMeta(), loadDay()]);
   flushQueue();
 }
-const APP_VERSION='2026.12.18-b';
-const BUILD='1797596441';
+const APP_VERSION='2026.12.18-c';
+const BUILD='1797596619';
 /* 새 버전 자동 열기: version.txt 숫자가 이 화면의 BUILD 와 다르면 ?v=숫자 로 다시 연다(같은 버전으로 두 번 되돌지 않게 기억) */
 (function autoUpdate(){
   const chk=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(v=>{
